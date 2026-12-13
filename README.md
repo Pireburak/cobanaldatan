@@ -240,3 +240,14 @@ Honeytoken / canary token kavramı (Thinkst Canary), endlessh (SSH tarpit), MITR
 **Burak Özdemir** · İstinye Üniversitesi, Bilişim Güvenliği Teknolojisi · [@Pireburak](https://github.com/Pireburak)
 
 Lisans: MIT · Liman Lojistik, Gökhan Yılmaz ve tüm adresler kurgusaldır.
+
+
+## Telegram botu (BGT207 final projesi, WRK-08)
+
+`telegram-bot/` klasöründe Gökhan'ın Cloudflare Workers + Telegram Serverless sürümü var: WAF-as-code kural listesi,
+her ziyaretçiye özel sahte anahtar (honeytoken) veren tuzak yollar (`/.env`, `/wp-login.php`), anahtar kullanılınca
+Telegram uyarısı, yoğunluk tespiti ve günlük özet. Ayrıntılar `telegram-bot/README.md` içinde.
+
+Bu kod hocanın [workers-lab](https://github.com/keyvanarasteh/workers-lab) motoruyla çalışır; testleri ve
+`npm run check` orada koşar. Teslim edilen sürüm forktaki `bot/gokhan` dalındadır:
+https://github.com/Pireburak/workers-lab/tree/bot/gokhan/bots/gokhan
