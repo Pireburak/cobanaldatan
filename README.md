@@ -1,126 +1,126 @@
-# 🐦 Çobanaldatan
+# 🎭 Gökhan
 
-> *"Yeryüzündeki her güvenlik duvarı 53 numaralı portu açık tutar. Kapatamayacakları tek kapı odur."*
-> — Ece, 5. gün · *Görünmeyen Duvarlar*, Perde 3
+> **Şirkette Gökhan diye biri çalışmıyor. Ama saldırgan bunu bilmiyor.**
 
-**DNS tüneli dedektörü ve adli çözücü.** Bir pcap ya da DNS kaydı verirsin. Çobanaldatan port 53'ün içine gizlenmiş veri kaçırma trafiğini bulur, **kaçırılan veriyi geri çözer** ve onu engelleyecek **Cloudflare Gateway DNS kurallarını** üretir.
+**Gökhan Yılmaz**, Kıdemli Sistem Yöneticisi. Parolasını bir not dosyasına yazmış, `.env` dosyasını yanlışlıkla GitHub'a göndermiş, SSH sunucusu, Redis'i ve bir yönetim paneli var.
 
-İstinye Üniversitesi · Bilişim Güvenliği Teknolojisi · **BGT207 Güvenlik Duvarı Çözümleri** dersindeki *"Görünmeyen Duvarlar"* sunumunun **Bölüm II · Perde 3: DNS Tüneli** konusu üzerine geliştirildi.
+Gökhan'ın kendisi yok. Tüm bunlar, saldırganı yakalamak için kurulmuş bir **aldatma (deception) sistemi**. Gerçek bir çalışanın Gökhan'ın kapısını çalması için hiçbir sebep olmadığından, çalan herkes ya bir saldırgandır ya da içeride bir sızıntı vardır.
 
-### Neden bu isim?
-
-Sunumdaki fidye yazılımı çetesinin alan adı `nightjar.example`. **Nightjar**, Türkçede **çobanaldatan kuşu**. Gece uçar, tüyleri ortama karışır, gündüz dalın üstünde yatsa bile görünmez. DNS tüneli de böyle çalışır: Güvenlik duvarının gözü önünden, herkesin kullandığı bir protokolün içinde geçer. Bu araç, o kuşu görmeye çalışır.
+İstinye Üniversitesi · Bilişim Güvenliği Teknolojisi · **BGT207 Güvenlik Duvarı Çözümleri** dersi için geliştirildi.
 
 ---
 
-## Problem: Duvar neden görmüyor?
+## Neden?
 
-Klasik güvenlik duvarı **port ve protokole** bakar. DNS (UDP/53) olmadan internet çalışmadığı için bu port her yerde açıktır. Saldırgan veriyi, kendi alan adına gönderdiği sorguların **alt alan adına** kodlar:
+Klasik güvenlik duvarı ve IDS'lerin iki derdi var:
+
+1. **Yanlış alarm.** Binlerce "şüpheli" olay arasında gerçek saldırı kaybolur.
+2. **İçeriden gelen saldırgan.** Çalınmış bir parolayla içeri giren biri duvarın gözünde meşru bir kullanıcıdır.
+
+Gökhan bu iki soruna farklı bir yerden yaklaşıyor: Saldırganı kötü davranışından tanımaya çalışmak yerine **ona sadece saldırganın dokunacağı bir şey veriyor**. Normal trafiğin hiç olmadığı bir yerde her temas bir işarettir, bu yüzden yanlış alarm neredeyse sıfırdır.
+
+## Nasıl çalışır?
 
 ```
-kfje6rsfknju6urajbhuyrcjjzdsaljai5evutcjbizdamrweb.0000.nightjar.example
-└────────────────── base32 kodlu veri ─────────────┘ └sıra┘ └ çetenin alanı ┘
+ ┌───────────── YEMLER (honeytoken) ─────────────┐
+ │ gokhan_notlar.txt  → dosya sunucusuna         │   Her yemin parolası/anahtarı
+ │ kargo-api.env      → (sahte) bir repoya       │   BENZERSİZ. Hangisi kullanılırsa
+ │ ssh_config         → ortak bulut klasörüne    │   sızıntının NEREDEN olduğu belli.
+ └───────────────────────┬───────────────────────┘
+                         │ saldırgan bulur, dener
+                         ▼
+ ┌───────────── SAHTE KAPILAR (bal küpü) ────────┐
+ │ SSH :2222 · Telnet :2323 · Redis :6379        │   Gerçek servisin ilk baytlarını
+ │ Yönetim paneli :8080 · RDP :3389              │   taklit eder. Giriş hep başarısız.
+ └───────────────────────┬───────────────────────┘
+                         ▼
+ ┌───────────── KARAR ───────────────────────────┐
+ │ temas +40 · giriş denemesi +60 · 2. kapı +30  │   Eşik 60 → güvenlik duvarında
+ │ YEM KULLANIMI +100 (kesin kanıt)              │   otomatik engelleme (nftables /
+ └───────────────────────┬───────────────────────┘   iptables), süreli kara liste
+                         ▼
+        🧱 nft add element inet gokhan kara_liste { IP timeout 60m }
 ```
 
-Şirketin DNS sunucusu bu adı bilmez ve sorguyu `nightjar.example`'ın yetkili sunucusuna, yani **doğrudan saldırgana** iletir. Duvarın gözünde bu normal bir DNS sorgusudur. Ece'nin dediği gibi: *"Gigabaytlar aktı. Kimse görmedi."*
+### Öne çıkan özellikler
 
-## Çözüm: Kuşu nasıl görürüz?
+- **İzlenebilir yemler.** Her yem dosyası kendine özgü bir parola ve API anahtarı taşır (HMAC ile türetilir). Saldırgan Redis'e `GokhanA1B2!Liman` ile girmeye çalışırsa Gökhan bu parolanın *dosya sunucusundaki not dosyasından* sızdığını söyler. Böylece saldırıyla birlikte **sızıntının kaynağı** da bulunur.
+- **Gerçekçi sahte kapılar.** SSH sürüm satırı, Redis RESP protokolü (`-NOAUTH`, `-WRONGPASS`), telnet giriş istemi, nginx başlıklı bir yönetim paneli ve RDP bağlantı isteğindeki `mstshash` kullanıcı adının okunması. Saldırganın araçları gerçek bir servisle konuştuğunu sanır. Panel curl ile denendi.
+- **Katran çukuru (tarpit).** `--katran` ile SSH kapısı, sürüm satırından önce sonsuz ve yavaş rastgele satırlar gönderir (RFC 4253 §4.2 buna izin verir, endlessh'in yöntemi). Saldırganın tarayıcısı saatlerce takılı kalır. Bu sırada harcanan onun kaynağıdır, sizinki değil.
+- **Güvenlik duvarıyla entegrasyon.** nftables'ta zaman aşımlı bir `set` (kara liste), iptables'ta `-I INPUT 1 -s IP -j DROP`. Varsayılan mod **kuru çalışmadır** (komutu yazar, çalıştırmaz). Beyaz liste desteği vardır.
+- **Bağımlılık yok.** Sadece Python 3.10+ standart kütüphanesi (`asyncio`).
 
-Normal bir alan adına gün boyunca az sayıda, kısa ve anlamlı alt alan sorulur (`www`, `mail`, `obs`). Tünelde ise **her sorgu yeni, uzun ve rastgele görünen** bir alt alandır, çünkü taşınan veri alt alanın kendisidir. Çobanaldatan her kayıtlı alan adı (eTLD+1, `edu.tr`/`com.tr` farkında) için şu işaretleri puanlar:
-
-| İşaret | Normal | Tünel | Puan |
-|---|---|---|---|
-| En uzun etiketin ortalama uzunluğu | 3–10 | 30–63 | +30 |
-| **Shannon entropisi** (bit/karakter) | < 3 | > 4 (base32 tavanı 5) | +25 |
-| Farklı alt alan sayısı | birkaç | yüzlerce | +25 |
-| Benzersiz alt alan / sorgu oranı | düşük (önbellek tutar) | ≈ 1 | +10 |
-| TXT / NULL sorgu oranı | çok düşük | yüksek | +10 |
-
-`≥ 60` → **TÜNEL**, `35–59` → **İZLE**.
-
-$$H = -\sum_{c} p(c)\,\log_2 p(c)$$
-
-## Hızlı başlangıç: Perde 3'ü kendin oyna
-
-Sadece Python 3.10+ gerekir. Ek bağımlılık yok, pcap ayrıştırıcı bile `struct` ile elle yazıldı.
+## Hızlı başlangıç: 1 dakikalık canlı demo
 
 ```bash
-git clone https://github.com/Pireburak/cobanaldatan.git && cd cobanaldatan
-
-# 1) Laboratuvar trafiği üret: 600 normal ofis sorgusu + Ece'nin tüneli.
-#    Ağa tek paket gitmez, sadece dosyaya yazılır. Wireshark'ta da açabilirsin.
-python -m cobanaldatan lab ornekler/perde3.pcap
-
-# 2) Kuşu yakala, kaçanı çöz, kuralı üret
-python -m cobanaldatan tara ornekler/perde3.pcap --coz --kurallar gateway.json
+git clone https://github.com/Pireburak/gokhan.git && cd gokhan
+python -m gokhan demo
 ```
 
-### Çıktı
+Her şey kendi makinende, `127.0.0.1` üzerinde olur. Ağa paket gitmez, güvenlik duvarı komutları sadece yazdırılır.
 
 ```
-🐦 Çobanaldatan 0.1.0 — 628 DNS sorgusu, 15 alan adı
+🎭 Liman Lojistik ağında Gökhan Yılmaz (gokhan.yilmaz) 'çalışıyor'.
+   Saldırgan: 127.0.0.66   ·   İçerideki meraklı: 127.0.0.23
 
-PUAN  KARAR    SORGU   ALT ETİKET ENTROPİ  ALAN
-  75  TÜNEL       28    25   49.0    4.39  nightjar.example
-   0  normal      90     3    4.7    2.19  qrofessor.example
-   0  normal      73     2    3.0    0.79  istinye.edu.tr
-   ...
+━━━ Perde 1: Keşif ━━━
+👣 127.0.0.66 → ssh kapısına dokundu
+👣 127.0.0.66 → redis kapısına dokundu
+🧱 127.0.0.66 engellendi (puan 110): nft add element inet gokhan kara_liste '{ 127.0.0.66 timeout 60m }'
+👣 127.0.0.66 → rdp kapısına dokundu (kullanici=administrator)
 
-🚨 nightjar.example  (puan 75/100)
-   • ortalama en uzun etiket 49 karakter (normali < 15)
-   • entropi 4.39 bit/karakter → kodlanmış veri gibi
-   • 25 farklı alt alan
-   • sorguların %50'i TXT/NULL (veri taşımaya elverişli)
-   • istemci(ler): 10.20.0.66 (28)
-   • tahmini sızan veri: ≈ 827 bayt
-   • 🔓 25 parça base32 olarak çözüldü. İlk satırlar:
-       │ QROFESSOR HOLDING - GIZLI
-       │ 2026 Q4 Finans Raporu
-       │ Liman genisleme butcesi: 48.000.000 TL
-       │ VPN yonetici: admin@qrofessor.example
+━━━ Perde 2: Kaba kuvvet ━━━
+🔑 127.0.0.66 → telnet: kullanıcı='admin' parola=adm***
 
-🛡️  Cloudflare Gateway kuralları yazıldı: gateway.json
+━━━ Perde 3: Sızıntı ━━━
+🚨 127.0.0.66 Gökhan'ın kargo-api.env yemindeki gizli bilgiyi kullandı (panel-api).
+   Sızıntı kaynağı: GitHub: liman-lojistik/kargo-api deposuna yanlışlıkla commit edildi
+
+━━━ Perde 4: İç tehdit mi? ━━━
+🚨 127.0.0.23 Gökhan'ın gokhan_notlar.txt yemindeki gizli bilgiyi kullandı (redis).
+   Sızıntı kaynağı: \\dosya-sunucusu\BT\Gokhan\ (herkes okuyabiliyor)
+
+━━━ Sonuç ━━━
+   11 olay, 3 yem kullanımı, 2 IP engellendi (kuru çalışma).
+   🔎 127.0.0.66: kargo-api.env sızmış → GitHub
+   🔎 127.0.0.23: gokhan_notlar.txt sızmış → dosya sunucusu
 ```
 
-Olay müdahalesinde üç soruya birden cevap verir: **Kim?** (10.20.0.66), **ne zaman?** ve **ne gitti?** (finans raporu).
+Dördüncü perde bu yaklaşımın gücünü gösteriyor: İçerideki kişi duvarın gözünde meşru bir çalışandı. Ama Gökhan'ın parolasını bilmesinin tek yolu, dosya sunucusundaki o notu açmış olmasıydı.
 
-## Duvarı kur: Cloudflare Gateway
-
-Sunumdaki slayt 22: *"Alan adı çözülmezse tünel açılmaz. Bağlantıdan önce engelle."* `--kurallar` çıktısı, Gateway API'sine doğrudan gönderilebilir:
-
-```json
-{
-  "name": "Cobanaldatan - DNS tuneli engelle: nightjar.example",
-  "action": "block",
-  "filters": ["dns"],
-  "traffic": "dns.fqdn matches \".*\\.nightjar\\.example\" or dns.fqdn == \"nightjar.example\""
-}
-```
+## Gerçek kurulum
 
 ```bash
-curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/gateway/rules" \
-  -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
-  -d @<(jq '.[0]' gateway.json)
+# 1) Yemleri üret (her kurulumda farklı, rastgele tohumla)
+python -m gokhan yem --sirket "Liman Lojistik" --ip 10.0.0.50 -o yemler/ \
+    --konum 'gokhan_notlar.txt=\\dosya-sunucusu\BT' \
+    --konum 'prod.env=eski deploy klasörü' \
+    --konum 'ssh_config=OneDrive ortak'
+
+# 2) Yem dosyalarını o konumlara bırak.
+#    _defter.json DOSYASI SADECE TUZAK SUNUCUSUNDA KALIR.
+
+# 3) Tuzak sunucusunda Gökhan'ı başlat (kullanılmayan bir sanal makine idealdir)
+sudo python -m gokhan calistir --defter yemler/_defter.json --katran \
+    --uygula --arka-uc nft --sure 120 --beyaz 10.0.0.0/24
+
+# 4) Olayları özetle
+python -m gokhan rapor olaylar.jsonl
 ```
 
-Önce `--gozlem` ile **allow + kayıt** modunda dene, yanlış pozitif yoksa `block`'a geç. Ardından `dig` ile engeli kanıtla ve Zero Trust → Insights → Logs → DNS query logs'ta kaydı gör (slayt 23).
+## Güvenlik ve etik
 
-## Girdi biçimleri
+- **Yalnızca kendi ağınızda** ve yetkiniz dahilinde kullanın. Gökhan pasif bir savunma aracıdır: Kimseye saldırmaz, karşı tarama yapmaz.
+- Sahte kapılar **hiçbir zaman gerçek bir kabuk ya da veri vermez**. Giriş her zaman başarısız olur, bal küpü saldırgana sıçrama noktası olamaz.
+- Yemlerdeki parolalar **gerçek sistemlerde kullanılmamalıdır**. Gökhan'ın parolası hiçbir gerçek hesabı açmaz.
+- Olay kayıtları saldırganın denediği parolaları da içerir (ekranda maskelenir). Bu kayıtlar KVKK kapsamında korunmalı ve saklama süresi belirlenmelidir.
+- Bir yem kullanımı, kesin bir **sızıntı göstergesidir**. Sızan dosyayı kaldırın, o konumdaki *gerçek* gizli bilgileri değiştirin ve erişim kayıtlarını inceleyin.
 
-| Biçim | Nasıl elde edilir |
-|---|---|
-| `.pcap` (Ethernet, IPv4, VLAN destekli) | `tcpdump -i eth0 -w dns.pcap udp port 53` |
-| Zeek `dns.log` | Zeek/Security Onion çıktısı, otomatik algılanır |
-| Düz metin `zaman istemci ad [tür]` | Pi-hole, BIND query log vb. küçük bir dönüştürmeyle |
+## Sınırlar
 
-`pcapng` için: `editcap -F pcap girdi.pcapng cikti.pcap`
-
-## Sınırlar (dürüst olalım)
-
-- **Şifreli tünel:** Veri önce şifrelenirse çözücü içeriği okuyamaz. Ama dedektör yine yakalar, çünkü entropi ve uzunluk değişmez. Araç bu durumda *"çözülemedi, yine de sızıntı!"* der.
-- **DoH / DoT:** DNS, HTTPS (443) veya DoT (853) üzerinden giderse pcap'te görünmez. Çözüm: şirket cihazlarında yalnızca Gateway resolver'a izin ver ve dış DoH'yi HTTP politikasıyla engelle.
-- **"Düşük ve yavaş" tünel:** Saldırgan günde birkaç sorgu gönderirse benzersiz alt alan eşiği geç dolar. Daha uzun zaman pencereleriyle analiz et.
-- **Yanlış pozitifler:** Bazı CDN ve antivirüs servisleri (ör. `*.sophosxl.net`, `*.mcafee.com`) DNS'i meşru veri kanalı olarak kullanır. `--izinli izinli.txt` ile beyaz listeye al.
+- Kapılar **düşük etkileşimlidir**. Gerçek bir SSH anahtar değişimi yapılmaz, gelişmiş bir saldırgan servisin sahte olduğunu anlayabilir. Gökhan'ın amacı saldırganı uzun süre oyalamak değil, **ilk temasta yakalamaktır**.
+- SSH kapısında parola yakalama, demo istemcisinin düz metin `AUTH` satırıyla yapılır. Gerçek SSH istemcileri bağlantı kurmaya çalışırken sürüm bilgisiyle kaydedilir. Tam SSH parola yakalama için `paramiko` tabanlı bir genişletme planlanıyor.
+- Yalnızca IPv4.
 
 ## Testler
 
@@ -128,27 +128,25 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/gatew
 python -m unittest -v
 ```
 
-Lab pcap'i üretip okuma, tünel tespiti, **kaçan verinin bayt bayt aynı geri çözülmesi**, hex kodlu tünel, Zeek ayrıştırma ve Gateway kuralı üretimi test edilir.
+Yemlerin benzersizliği ve izlenebilirliği, puanlama ve eşik, beyaz liste, nftables/iptables komutları, her sahte kapının gerçek soket üzerinden protokol testi (panel formu, Redis RESP, telnet, SSH sürüm satırı), katran çukuru ve uçtan uca demo test edilir (12 test).
 
 ## Proje yapısı
 
 ```
-cobanaldatan/
-├── okuyucu.py   # pcap (elle struct ile) / Zeek / düz kayıt ayrıştırıcı
-├── analiz.py    # eTLD+1 gruplama, Shannon entropisi, şüphe puanı
-├── cozucu.py    # adli analiz: parçaları sırala, base32/hex/base64 çöz
-├── kural.py     # Cloudflare Gateway DNS kuralı üretici
-├── lab.py       # Perde 3'ü canlandıran sentetik pcap (ağa paket göndermez)
-└── cli.py
+gokhan/
+├── persona.py   # Gökhan'ın kimliği, izlenebilir yem üretimi ve yem defteri
+├── tuzak.py     # sahte SSH / telnet / Redis / web paneli / RDP kapıları, katran çukuru
+├── karar.py     # olay kaydı (JSONL), tehdit puanı, nftables / iptables engelleme
+├── demo.py      # Liman Lojistik: 4 perdelik canlı saldırı senaryosu
+└── cli.py       # demo · yem · calistir · rapor
 ```
 
-## Etik not
+## İlham
 
-Bu bir **savunma** aracıdır: Yalnızca sahibi olduğun ya da izlemeye yetkili olduğun ağların kayıtlarını analiz et. Sunumdaki tartışma burada da geçerli: *Görünürlük mü, mahremiyet mi?* DNS kayıtları çalışanların gezinme geçmişini içerir. KVKK kapsamında saklama süresi ve erişim yetkisi belirlenmeden toplanmamalıdır. Lab modülündeki "gizli rapor" ve IBAN tamamen sahtedir.
+Honeytoken / canary token kavramı (Thinkst Canary), endlessh (SSH tarpit), MITRE Engage aldatma çerçevesi.
 
 ---
 
 **Burak Özdemir** · İstinye Üniversitesi, Bilişim Güvenliği Teknolojisi · [@Pireburak](https://github.com/Pireburak)
-Kaynak: Öğr. Gör. Keyvan Arasteh, *Görünmeyen Duvarlar* (BGT207, 11.12.2026)
 
-Lisans: MIT
+Lisans: MIT · Liman Lojistik, Gökhan Yılmaz ve tüm adresler kurgusaldır.

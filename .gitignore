@@ -1,7 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
-.env
-*.key
-# lab çıktısı yeniden üretilebilir; örnek pcap repoda tutulur
-gateway.json
+# yemler ve defter asla repoya girmez
+yemler/
+_defter.json
+olaylar.jsonl
