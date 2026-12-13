@@ -53,7 +53,7 @@ Gökhan bu iki soruna farklı bir yerden yaklaşıyor: Saldırganı kötü davra
 ## Hızlı başlangıç: 1 dakikalık canlı demo
 
 ```bash
-git clone https://github.com/Pireburak/gokhan.git && cd gokhan
+git clone https://github.com/Pireburak/cobanaldatan.git gokhan && cd gokhan
 python -m gokhan demo
 ```
 
