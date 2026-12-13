@@ -141,6 +141,10 @@ gokhan/
 └── cli.py       # demo · yem · calistir · rapor
 ```
 
+## Kardeş proje: 🪞 Nahkög
+
+Gökhan'ın tersi: **[Nahkög](https://github.com/Pireburak/nahkog)**, bir makinenin bal küpü olup olmadığını saldırganın gözüyle sınar. Gökhan'a karşı çalıştırıldığında tuzağı ele veren her ipucunu ve nasıl düzeltileceğini listeler. İkisi birlikte bir mor takım döngüsü oluşturur.
+
 ## İlham
 
 Honeytoken / canary token kavramı (Thinkst Canary), endlessh (SSH tarpit), MITRE Engage aldatma çerçevesi.
