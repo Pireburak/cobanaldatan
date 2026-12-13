@@ -8,6 +8,15 @@ Gökhan'ın kendisi yok. Tüm bunlar, saldırganı yakalamak için kurulmuş bir
 
 İstinye Üniversitesi · Bilişim Güvenliği Teknolojisi · **BGT207 Güvenlik Duvarı Çözümleri** dersi için geliştirildi.
 
+> Bu depoda iki proje var:
+> - 🎭 **Gökhan** (`gokhan/`): Tuzak kurar, saldırganı yakalar, duvarda engeller. Mavi takım.
+> - 🪞 **[Nahkög](nahkog/README.md)** (`nahkog/`): Gökhan'ın tersi. Tuzağı saldırganın gözüyle sınar. Kırmızı takım.
+>
+> ```bash
+> python -m gokhan demo                                    # tuzağı canlı izle
+> python -m nahkog tara 127.0.0.1 -p 2222:ssh --yetkim-var  # tuzağı sına
+> ```
+
 ---
 
 ## Neden?
@@ -139,11 +148,16 @@ gokhan/
 ├── karar.py     # olay kaydı (JSONL), tehdit puanı, nftables / iptables engelleme
 ├── demo.py      # Liman Lojistik: 4 perdelik canlı saldırı senaryosu
 └── cli.py       # demo · yem · calistir · rapor
+nahkog/          # Gökhan'ın tersi: bal küpü inandırıcılık testi (ayrıntılar: nahkog/README.md)
+├── sonda.py     # SSH, HTTP, Redis, Telnet, RDP protokol sondaları
+├── karar.py     # ipuçlarını birleştirme ve olasılık
+└── cli.py
+tests/           # test_gokhan.py (12) + test_nahkog.py (5)
 ```
 
 ## Kardeş proje: 🪞 Nahkög
 
-Gökhan'ın tersi: **[Nahkög](https://github.com/Pireburak/nahkog)**, bir makinenin bal küpü olup olmadığını saldırganın gözüyle sınar. Gökhan'a karşı çalıştırıldığında tuzağı ele veren her ipucunu ve nasıl düzeltileceğini listeler. İkisi birlikte bir mor takım döngüsü oluşturur.
+Gökhan'ın tersi: **[Nahkög](nahkog/README.md)** (bu depoda, `nahkog/` klasöründe), bir makinenin bal küpü olup olmadığını saldırganın gözüyle sınar. Gökhan'a karşı çalıştırıldığında tuzağı ele veren her ipucunu ve nasıl düzeltileceğini listeler. İkisi birlikte bir mor takım döngüsü oluşturur.
 
 ## İlham
 
