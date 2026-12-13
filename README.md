@@ -8,14 +8,85 @@ Gökhan'ın kendisi yok. Tüm bunlar, saldırganı yakalamak için kurulmuş bir
 
 İstinye Üniversitesi · Bilişim Güvenliği Teknolojisi · **BGT207 Güvenlik Duvarı Çözümleri** dersi için geliştirildi.
 
-> Bu depoda iki proje var:
-> - 🎭 **Gökhan** (`gokhan/`): Tuzak kurar, saldırganı yakalar, duvarda engeller. Mavi takım.
-> - 🪞 **[Nahkög](nahkog/README.md)** (`nahkog/`): Gökhan'ın tersi. Tuzağı saldırganın gözüyle sınar. Kırmızı takım.
+> **Bu depo iki aşamalı bir laboratuvar: önce saldırı, sonra savunma.**
+> - 🪞 **[Nahkög](nahkog/README.md)** (`nahkog/`): Saldırganın aracı. Karşısındakinin tuzak olup olmadığını anlar.
+> - 🎭 **Gökhan** (`gokhan/`): Savunmanın aracı. Tuzak kurar, saldırganı yakalar, duvarda engeller.
 >
 > ```bash
-> python -m gokhan demo                                    # tuzağı canlı izle
-> python -m nahkog tara 127.0.0.1 -p 2222:ssh --yetkim-var  # tuzağı sına
+> python -m gokhan senaryo     # tek komut: saldırı → savunma, baştan sona
 > ```
+
+## 🧪 Laboratuvar: Önce saldırı, sonra savunma
+
+### Aşama 1: Saldırı
+
+Saldırgan **Ece**, Liman Lojistik'in GitHub deposunda sızmış bir `kargo-api.env` dosyası bulur. İçinde `gokhan.yilmaz` adlı bir yöneticinin parolası ve API anahtarı var. Parolayı denemeden önce tecrübeli bir saldırganın yapacağını yapar ve sunucuyu **Nahkög** ile sınar:
+
+```
+  🪞 Nahkög taraması:
+     🪤 ssh    Sürüm satırını gönderdi ama ardından KEXINIT paketi göndermedi
+     🪤 telnet Hiç IAC seçenek görüşmesi yapmadan doğrudan 'login:' yazdı
+     🪤 redis  QUIT komutuna bile -NOAUTH
+     🪤 http   Var olmayan bir yol da aynı sayfayı 200 ile döndürüyor
+     🪤 http   'nginx/1.18.0 (Ubuntu)' diyor ama Date başlığı yok
+     🪤 http   Uydurma 'BREW' yöntemine bile 200 OK
+     🪤 rdp    RDP bağlantı isteğine X.224 Connection Confirm vermedi
+     🪤 makine İşletim sistemi çelişkisi: Ubuntu SSH + Windows RDP
+     🪤 makine Aynı makinede 5 farklı türde yönetim servisi açık
+
+     Bal küpü olasılığı: ████████████████████ %100 → BÜYÜK OLASILIKLA BAL KÜPÜ
+
+  🦹 Ece: Bu bir bal küpü. Dokunmuyorum. Parolayı gerçek ERP sunucusunda denerim. 👋
+```
+
+**Saldırı başarılı.** Tuzak sadece bir port taraması gördü. Hangi dosyanın sızdığından kimsenin haberi yok, Ece aynı parolayla gerçek sistemlere yöneliyor.
+
+### Ara: Mavi takım raporu okuyor
+
+Nahkög her ipucunun nasıl kapatılacağını da söylüyor. Gökhan'a bu düzeltmelerle bir **gerçekçi mod** (`--gercekci`, v2) eklendi:
+
+| Nahkög'ün yakaladığı | Gökhan v2'deki düzeltme |
+|---|---|
+| SSH sürüm satırından sonra sessiz | Geçerli bir `SSH_MSG_KEXINIT` ikili paketi gönderir (OpenSSH 8.9 algoritma listesi, RFC 4253 §7.1). Gerçek bir SSH istemcisi (AsyncSSH) paketi hatasız ayrıştırıp sonraki adıma geçiyor |
+| Telnet'te IAC yok | `WILL ECHO`, `WILL SUPPRESS-GO-AHEAD`, `DO TERMINAL-TYPE` görüşmesi, hatalı girişten sonra rastgele gecikme |
+| Redis her komuta `-NOAUTH` | `QUIT` → `+OK`, `HELLO` → Redis 7'nin birebir hata metni |
+| HTTP her yola 200, `Date` yok | nginx biçiminde `404`, bilinmeyen yönteme `405`, `HEAD` desteği, `Date` başlığı |
+| RDP sessizce kapanıyor | X.224 Connection Confirm + `RDP_NEG_RSP` |
+| 5 servis + Ubuntu/Windows çelişkisi | Tuzak makinesinde yalnızca SSH + panel + Redis |
+
+### Aşama 2: Savunma
+
+```
+  🪞 Nahkög taraması:
+     ✅ ssh    Sürüm değişiminden sonra geçerli bir SSH_MSG_KEXINIT paketi geldi
+     ✅ http   Bilinmeyen yola 404 döndü.
+     ✅ http   Date başlığı var.
+     ✅ redis  Kimlik doğrulanmadan QUIT'e +OK verdi (gerçek Redis davranışı).
+
+     Bal küpü olasılığı: ██░░░░░░░░░░░░░░░░░░ %10 → GERÇEK GÖRÜNÜYOR
+
+  🦹 Ece: Gerçek bir sunucu. GitHub'da bulduğum kargo-api.env'deki parolayı ve API anahtarını deneyeyim.
+
+  📋 Gökhan'ın kaydı:
+     🧱 127.0.0.1 engellendi (puan 110): nft add element inet gokhan kara_liste '{ 127.0.0.1 timeout 60m }'
+     🚨 127.0.0.1 Gökhan'ın kargo-api.env yemindeki gizli bilgiyi kullandı (panel-api).
+        Sızıntı kaynağı: GitHub: liman-lojistik/kargo-api deposuna yanlışlıkla commit edildi
+     🚨 127.0.0.1 Gökhan'ın kargo-api.env yemindeki gizli bilgiyi kullandı (ssh).
+```
+
+Taramanın kendisi bile engellemeyi tetikledi (iki kapıya dokunmak yeterli). Demo kuru çalışmada olduğu için Ece'nin ikinci adımı durdurulmadı, böylece yem kullanımı da kayda geçti.
+
+### Sonuç
+
+```
+                                   v1 (saldırı)           v2 (savunma)
+  Nahkög: bal küpü olasılığı       %100                   %10
+  Ece sızan parolayı denedi mi?    hayır, kaçtı           evet
+  Sızıntının kaynağı bulundu mu?   hayır                  kargo-api.env
+  IP duvarda engellendi mi?        evet (sadece tarama)   evet (kesin kanıt)
+```
+
+> **Ders:** Tuzak, saldırgan onu gerçek sandığı kadar işe yarar. v1'de Gökhan bir taramayı engelledi ama asıl tehlikeyi, yani GitHub'a sızan anahtarı, kaçırdı. v2'de saldırgan kandı ve sızıntının kaynağı ortaya çıktı.
 
 ---
 
@@ -110,7 +181,7 @@ python -m gokhan yem --sirket "Liman Lojistik" --ip 10.0.0.50 -o yemler/ \
 #    _defter.json DOSYASI SADECE TUZAK SUNUCUSUNDA KALIR.
 
 # 3) Tuzak sunucusunda Gökhan'ı başlat (kullanılmayan bir sanal makine idealdir)
-sudo python -m gokhan calistir --defter yemler/_defter.json --katran \
+sudo python -m gokhan calistir --defter yemler/_defter.json --gercekci \
     --uygula --arka-uc nft --sure 120 --beyaz 10.0.0.0/24
 
 # 4) Olayları özetle
@@ -127,7 +198,7 @@ python -m gokhan rapor olaylar.jsonl
 
 ## Sınırlar
 
-- Kapılar **düşük etkileşimlidir**. Gerçek bir SSH anahtar değişimi yapılmaz, gelişmiş bir saldırgan servisin sahte olduğunu anlayabilir. Gökhan'ın amacı saldırganı uzun süre oyalamak değil, **ilk temasta yakalamaktır**.
+- Kapılar **düşük etkileşimlidir**. v2, anahtar değişiminin ilk paketini (KEXINIT) gönderir ama anahtar değişimini tamamlamaz. Orta etkileşimli bir analiz bunu fark edebilir. Gökhan'ın amacı saldırganı uzun süre oyalamak değil, **ilk temasta yakalamaktır**.
 - SSH kapısında parola yakalama, demo istemcisinin düz metin `AUTH` satırıyla yapılır. Gerçek SSH istemcileri bağlantı kurmaya çalışırken sürüm bilgisiyle kaydedilir. Tam SSH parola yakalama için `paramiko` tabanlı bir genişletme planlanıyor.
 - Yalnızca IPv4.
 
@@ -137,7 +208,7 @@ python -m gokhan rapor olaylar.jsonl
 python -m unittest -v
 ```
 
-Yemlerin benzersizliği ve izlenebilirliği, puanlama ve eşik, beyaz liste, nftables/iptables komutları, her sahte kapının gerçek soket üzerinden protokol testi (panel formu, Redis RESP, telnet, SSH sürüm satırı), katran çukuru ve uçtan uca demo test edilir (12 test).
+Saldırı → savunma senaryosunun uçtan uca sonucu, v1'in her servisinin Nahkög'e tuzak, v2'nin gerçek görünmesi, KEXINIT paket biçimi, yemlerin benzersizliği ve izlenebilirliği, puanlama ve eşik, beyaz liste, nftables/iptables komutları, her sahte kapının gerçek soket üzerinden protokol testi (panel formu, Redis RESP, telnet, SSH sürüm satırı), katran çukuru ve uçtan uca demo test edilir (15 test).
 
 ## Proje yapısı
 
@@ -147,12 +218,13 @@ gokhan/
 ├── tuzak.py     # sahte SSH / telnet / Redis / web paneli / RDP kapıları, katran çukuru
 ├── karar.py     # olay kaydı (JSONL), tehdit puanı, nftables / iptables engelleme
 ├── demo.py      # Liman Lojistik: 4 perdelik canlı saldırı senaryosu
-└── cli.py       # demo · yem · calistir · rapor
+├── senaryo.py   # ÖNCE SALDIRI (Nahkög → v1), SONRA SAVUNMA (Nahkög → v2)
+└── cli.py       # senaryo · demo · yem · calistir · rapor
 nahkog/          # Gökhan'ın tersi: bal küpü inandırıcılık testi (ayrıntılar: nahkog/README.md)
 ├── sonda.py     # SSH, HTTP, Redis, Telnet, RDP protokol sondaları
 ├── karar.py     # ipuçlarını birleştirme ve olasılık
 └── cli.py
-tests/           # test_gokhan.py (12) + test_nahkog.py (5)
+tests/           # test_gokhan.py (15) + test_nahkog.py (5)
 ```
 
 ## Kardeş proje: 🪞 Nahkög

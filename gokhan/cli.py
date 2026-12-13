@@ -1,5 +1,6 @@
 """Komut satırı.
 
+    python -m gokhan senaryo                            # önce saldırı, sonra savunma
     python -m gokhan demo                               # 1 dakikalık canlı senaryo
     python -m gokhan yem --sirket "Liman Lojistik" --ip 10.0.0.50 -o yemler/
     sudo python -m gokhan calistir --defter yemler/_defter.json --katran
@@ -14,7 +15,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from . import __version__, demo
+from . import __version__, demo, senaryo
 from .karar import Duvar, Karar
 from .persona import defter_oku, yemleri_uret, yemleri_yaz
 from .tuzak import Tuzak
@@ -33,7 +34,7 @@ def _calistir(a) -> int:
         if a.uygula:
             for k in duvar.hazirlik():
                 print("  $", k)
-        tuzak = Tuzak(karar, yemler, sirket, katran=a.katran)
+        tuzak = Tuzak(karar, yemler, sirket, katran=a.katran, gercekci=a.gercekci)
         acik = await tuzak.baslat(kapilar, a.adres)
         print(f"🎭 Gökhan iş başında ({sirket}). Kapılar: {acik}")
         print(f"   Engelleme: {'AÇIK' if a.uygula else 'kuru çalışma'} ({a.arka_uc}), kayıt: {a.kayit}")
@@ -71,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     d = alt.add_parser("demo", help="Liman Lojistik senaryosunu canlı oynat (yalnızca 127.0.0.1)")
     d.add_argument("--hizli", action="store_true")
 
+    alt.add_parser("senaryo", help="ÖNCE SALDIRI, SONRA SAVUNMA: Nahkög Gökhan v1'i fark eder, v2'yi fark edemez")
+
     y = alt.add_parser("yem", help="Gökhan'ın yem dosyalarını üret")
     y.add_argument("--sirket", required=True)
     y.add_argument("--ip", required=True, help="Tuzak sunucusunun IP adresi")
@@ -82,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--defter", type=Path, required=True, help="yem komutunun ürettiği _defter.json")
     c.add_argument("--adres", default="0.0.0.0")
     c.add_argument("--katran", action="store_true", help="SSH'yi katran çukuru (tarpit) yap")
+    c.add_argument("--gercekci", action="store_true", help="v2: Nahkög'ün ipuçlarını kapatan gerçekçi mod")
     c.add_argument("--uygula", action="store_true", help="Engelleme komutlarını GERÇEKTEN çalıştır (root)")
     c.add_argument("--arka-uc", choices=["nft", "iptables"], default="nft")
     c.add_argument("--sure", type=int, default=60, help="Engelleme süresi (dk, yalnızca nft)")
@@ -93,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("kayit")
 
     a = p.parse_args(argv)
+    if a.komut == "senaryo":
+        return senaryo.main()
     if a.komut == "demo":
         return demo.main(a.hizli)
     if a.komut == "yem":

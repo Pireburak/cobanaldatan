@@ -108,6 +108,57 @@ class Kapilar(unittest.IsolatedAsyncioTestCase):
         w.close()
 
 
+class GercekciMod(unittest.TestCase):
+    """v2: Nahkög'ün bulduğu her ipucu kapatılmış olmalı."""
+
+    def test_nahkog_v1_tuzak_v2_gercek_der(self):
+        from nahkog import sonda
+        from nahkog.karar import birlestir
+
+        async def tara(gercekci, servisler):
+            k = Karar(Duvar(beyaz_liste=()), bildir=lambda *_: None)
+            t = Tuzak(k, yemleri_uret("Test", KONUM, tohum="t"), "Test", gercekci=gercekci)
+            p = await t.baslat({s: 0 for s in servisler}, "127.0.0.1")
+            ad = {"panel": "http"}
+            sonuc = await asyncio.gather(*[asyncio.to_thread(getattr(sonda, ad.get(s, s)), "127.0.0.1", port)
+                                           for s, port in p.items()])
+            t.kapat()
+            return sonuc
+
+        tum = ["ssh", "telnet", "redis", "panel", "rdp"]
+        v1 = asyncio.run(tara(False, tum))
+        v2 = asyncio.run(tara(True, tum))
+        for a, b in zip(v1, v2):
+            with self.subTest(servis=a.servis):
+                self.assertGreater(sum(i.agirlik for i in a.ipuclari), 0)
+                self.assertLess(sum(i.agirlik for i in b.ipuclari), 0)
+        self.assertGreaterEqual(birlestir("x", v1).olasilik, 0.8)
+
+    def test_kexinit_gecerli(self):
+        import struct
+        from gokhan.tuzak import ssh_kexinit
+        k = ssh_kexinit()
+        uzunluk, dolgu = struct.unpack(">IB", k[:5])
+        self.assertEqual(k[5], 20)
+        self.assertEqual(len(k), uzunluk + 4)
+        self.assertEqual(len(k) % 8, 0)
+        self.assertGreaterEqual(dolgu, 4)
+
+
+class Senaryo(unittest.TestCase):
+    def test_once_saldiri_sonra_savunma(self):
+        import contextlib, io
+        from gokhan import senaryo
+        with contextlib.redirect_stdout(io.StringIO()):
+            v1, v2 = asyncio.run(senaryo.calistir())
+        self.assertGreaterEqual(v1["olasilik"], 0.8)
+        self.assertFalse(v1["saldirdi"])
+        self.assertEqual(v1["yem"], {})
+        self.assertLess(v2["olasilik"], 0.25)
+        self.assertTrue(v2["saldirdi"])
+        self.assertIn("kargo-api.env", v2["yem"])
+
+
 class Demo(unittest.TestCase):
     def test_demo_uctan_uca(self):
         import contextlib, io
