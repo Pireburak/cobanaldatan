@@ -251,3 +251,18 @@ Telegram uyarısı, yoğunluk tespiti ve günlük özet. Ayrıntılar `telegram-
 Bu kod hocanın [workers-lab](https://github.com/keyvanarasteh/workers-lab) motoruyla çalışır; testleri ve
 `npm run check` orada koşar. Teslim edilen sürüm forktaki `bot/gokhan` dalındadır:
 https://github.com/Pireburak/workers-lab/tree/bot/gokhan/bots/gokhan
+
+
+## Pentest finali: Delil Kasası (MYO062, WPT-08)
+
+`pentest-delil-kasasi/` klasöründe kapsam kontrollü bir delil kasası var. SHA-256 ile bütünlük kontrolü yapıyor,
+gözetim iki adımda devrediliyor, inceleme linkleri süreli ve her işlem zincirli bir gözetim kaydına yazılıyor.
+Cloudflare Workers ve Telegram Serverless sürümleri birlikte geliyor. Teslim edilen sürüm şu dalda:
+https://github.com/Pireburak/workers-lab/tree/bot/delil-kasasi/bots/delil-kasasi
+
+## Kanıt videoları
+
+`kanit-videolari/` klasöründe iki bot da `wrangler dev --local` ile çalıştırıldı ve çıktılar gerçek:
+
+- `gokhan-kanit.mp4`: tuzak anahtar verilir, kullanılır, yakalanır ve uyarı kuyruğa alınır.
+- `delil-kasasi-kanit.mp4`: imzasız ve kapsam dışı yükleme reddedilir, delil alınır, incelenir, değişiklik yakalanır, zincir sağlam kalır.
